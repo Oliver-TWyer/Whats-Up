@@ -12,16 +12,40 @@ A live map of the planes flying near your home, made for a Raspberry Pi with a s
 
 *The screenshots use the example location (central London), recorded weather and route data, and made-up demo planes.*
 
-## How it was built
+## How it was built: learning to build with AI
 
-**All the code in this project was written by [Claude Code](https://claude.com/claude-code)**, Anthropic's AI coding agent. I didn't write the code myself. The project shows what I can build by working with an AI agent. My part was to:
+I'm using this project to **learn AI-assisted software development**: how to turn an idea into a working product by directing an AI coding agent.
 
-- come up with the idea and the requirements
-- plan it in small steps and test each one, first in a browser and then on the real device
-- make the decisions: data sources, features, layout, and what to keep private
-- set up the hardware: a Raspberry Pi 3, a 3.5" SPI touchscreen and a kiosk-mode browser.
+**The code was written by [Claude Code](https://claude.com/claude-code)**, Anthropic's AI coding agent, and I'm upfront about that. Everything around the code was my job:
 
-[`CLAUDE.md`](CLAUDE.md) is the project brief that Claude Code keeps up to date and reads at the start of each session. It's also the most detailed technical description of the project.
+- **Idea and spec.** It started as a Christmas present: a display at home that shows the planes overhead. I wrote the first brief, which covered:
+  - what the display should show
+  - which free data sources to use, and to cache data and stay within their request limits
+  - keeping settings in a config file and keys in an untracked `.env`
+  - leaving room for later features such as AI commentary.
+
+  I asked the agent to ask me questions and propose a plan before writing any code.
+- **Building in small steps.** I split the work into small stages and tested each one before moving on, first in a browser on my PC and then on the real device.
+- **Testing and feedback.** I used it like a real user and reported what was wrong, for example:
+  - a black screen on the first map
+  - the plane card covering the zoom buttons
+  - the alert being too easy to miss, and closing too fast.
+- **Decisions.** I made the product decisions:
+  - which data source to switch to when we hit a rate limit
+  - which features to add next (airport views, airline logos, weather, light/dark mode, device info, safe shutdown)
+  - what to put on hold.
+- **Hardware.** I set up the Raspberry Pi, the 3.5" touchscreen driver, Wi-Fi and SSH access, and ran the device as a kiosk at home.
+- **Publishing it safely.** Before making the repo public, I had my home location, network details and email removed from everything in it.
+
+**What I'm learning:**
+- writing clear requirements
+- breaking work into steps I can test
+- checking an AI's output on real hardware rather than trusting it
+- giving the agent good context: [`CLAUDE.md`](CLAUDE.md) is the project brief it keeps up to date and reads at the start of each session
+- using git and GitHub
+- keeping secrets and personal data out of a public project.
+
+[`CLAUDE.md`](CLAUDE.md) is also the most detailed technical description of how the project works.
 
 ## Features
 
@@ -66,7 +90,7 @@ Airline logos are downloaded on first use from a third-party collection. They're
 Requires Python 3.11+.
 
 ```bash
-git clone https://github.com/<your-username>/<this-repo>.git && cd <this-repo>
+git clone https://github.com/Oliver-TWyer/Whats-Up.git && cd Whats-Up
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp config.example.toml config.toml     # then set [home] and [weather] to your location
