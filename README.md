@@ -39,9 +39,13 @@ A live map of the planes flying near your home, made for a Raspberry Pi with a s
 
 ## Hardware
 
-- Raspberry Pi 3B / 3B+ (Raspberry Pi OS Bookworm)
-- A small touchscreen: 3.5" 480×320 SPI (Waveshare 3.5" (A)), or any 800×480 HDMI screen
+What I used:
+
+- **Raspberry Pi 3 Model B** (Raspberry Pi OS Bookworm, 32-bit)
+- **3.5" 480×320 SPI touchscreen**, a Waveshare 3.5" (A)-compatible display that plugs onto the Pi's GPIO pins ([the one I bought](https://www.aliexpress.com/item/32906213419.html)). It's driven by the LCD-show driver, with X drawing straight to the panel's framebuffer.
 - Chromium in kiosk mode, started automatically at boot
+
+It also works on any 800×480 screen, and in a normal browser on a PC.
 
 ## Data sources and credits
 
