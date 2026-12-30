@@ -7,8 +7,10 @@ A live map of the planes flying near your home, made for a Raspberry Pi with a s
 | ![Dark map with planes around London](docs/screenshots/map-dark.png) | ![Light map](docs/screenshots/map-light.png) |
 | **Weather forecast** | **Menu** |
 | ![Weather panel](docs/screenshots/weather.png) | ![Menu](docs/screenshots/menu.png) |
+| **Plane overhead alert** | |
+| ![Plane overhead alert: "Going to London"](docs/screenshots/overhead-alert.png) | |
 
-*The screenshots use the example location (central London), recorded weather and made-up demo planes.*
+*The screenshots use the example location (central London), recorded weather and route data, and made-up demo planes.*
 
 ## How it was built
 
