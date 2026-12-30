@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-journal
+.pytest_cache/
+data/
+
+# Private: your own settings (home location) and machine-specific notes
+config.toml
+CLAUDE.local.md
+.claude/settings.local.json

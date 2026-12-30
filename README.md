@@ -1,0 +1,100 @@
+# WhatsUp ✈ planes overhead
+
+A live map of the planes flying near your home, made for a Raspberry Pi with a small touchscreen. Tap a plane to see where it's going. When one flies right overhead, the screen flashes and tells you its destination.
+
+| Map (dark) | Map (light) |
+|---|---|
+| ![Dark map with planes around London](docs/screenshots/map-dark.png) | ![Light map](docs/screenshots/map-light.png) |
+| **Weather forecast** | **Menu** |
+| ![Weather panel](docs/screenshots/weather.png) | ![Menu](docs/screenshots/menu.png) |
+
+*The screenshots use the example location (central London), recorded weather and made-up demo planes.*
+
+## How it was built
+
+**All the code in this project was written by [Claude Code](https://claude.com/claude-code)**, Anthropic's AI coding agent. I didn't write the code myself. The project shows what I can build by working with an AI agent. My part was to:
+
+- come up with the idea and the requirements
+- plan it in small steps and test each one, first in a browser and then on the real device
+- make the decisions: data sources, features, layout, and what to keep private
+- set up the hardware: a Raspberry Pi 3, a 3.5" SPI touchscreen and a kiosk-mode browser.
+
+[`CLAUDE.md`](CLAUDE.md) is the project brief that Claude Code keeps up to date and reads at the start of each session. It's also the most detailed technical description of the project.
+
+## Features
+
+- **Live map** of planes within 40 km, rotated to their heading and coloured by altitude. It refreshes every 5 seconds.
+- **Tap a plane** for a card with the airline logo, callsign, origin → destination, aircraft type, altitude, speed and a photo.
+- **"Plane overhead" alert**: the screen flashes and shows "Going to …" when a plane passes within 2 km of home.
+- **Map views**: one-tap buttons for Home and nearby airports (Heathrow, Gatwick, Luton by default). **Search this area** fetches planes wherever you drag the map.
+- **Weather**: the current temperature in the status bar, plus a forecast for today and the next 3 days.
+- **☰ menu**:
+  - weather
+  - **Device info** (IP address, Wi-Fi signal, temperature, power warnings, recent errors)
+  - **light/dark mode**
+  - safe **Restart / Turn off**.
+- **Designed for a Raspberry Pi 3 with a 480×320 screen**: large touch targets, cheap rendering (markers are updated in place and there are no per-frame animations), no build step and no CDN.
+
+## Hardware
+
+- Raspberry Pi 3B / 3B+ (Raspberry Pi OS Bookworm)
+- A small touchscreen: 3.5" 480×320 SPI (Waveshare 3.5" (A)), or any 800×480 HDMI screen
+- Chromium in kiosk mode, started automatically at boot
+
+## Data sources and credits
+
+All of these are free and need no API key. Please respect their terms; they're for **personal, non-commercial use**.
+
+| What | Source | Notes |
+|---|---|---|
+| Live aircraft | [adsb.fi](https://adsb.fi) open data | Limited to 1 request per second; the map must credit adsb.fi ([terms](https://github.com/adsbfi/opendata)) |
+| Routes, aircraft, photos | [adsbdb](https://www.adsbdb.com) | Crowd-sourced, so routes are sometimes wrong; cached locally |
+| Weather | [Open-Meteo](https://open-meteo.com) | CC BY 4.0 |
+| Map tiles | Esri Dark/Light Gray Canvas | © Esri, HERE, Garmin, © OpenStreetMap contributors |
+| Map library | [Leaflet](https://leafletjs.com) 1.9.4 | Included in `static/vendor/leaflet` (BSD-2-Clause, see its LICENSE) |
+
+Airline logos are downloaded on first use from a third-party collection. They're cached on the device and never stored in this repository, because they're the airlines' trademarks.
+
+## Run it on a PC
+
+Requires Python 3.11+.
+
+```bash
+git clone https://github.com/<your-username>/<this-repo>.git && cd <this-repo>
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp config.example.toml config.toml     # then set [home] and [weather] to your location
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Open http://localhost:8000. To test the overhead alert without waiting for a plane, open http://localhost:8000/?simulate=wow.
+
+`config.toml` is gitignored, so your home location stays on your own machine. All the settings are explained in [`config.example.toml`](config.example.toml): radius, refresh rate, alert distance, map views, map tiles and the weather location.
+
+## Install on a Raspberry Pi
+
+Copy the project to the Pi (for example to `~/whatsup`), create your `config.toml`, then run:
+
+```bash
+bash deploy/install.sh      # sets up a service, the kiosk browser at login, and the shutdown permission
+```
+
+It installs:
+- a systemd service for the server
+- an LXDE autostart entry that opens Chromium in kiosk mode
+- a sudoers rule that allows only `systemctl poweroff` / `reboot`, for the on-screen power button
+- a small shutdown hook that leaves a "Safe to unplug" image on the screen.
+
+`bash deploy/uninstall.sh` undoes all of it.
+
+## Tests
+
+```bash
+pytest
+```
+
+The tests never use the network: they run on recorded responses in `tests/fixtures/` and on the example config.
+
+## Licence
+
+[MIT](LICENSE) for this project's own code. The third-party data and libraries above have their own terms.

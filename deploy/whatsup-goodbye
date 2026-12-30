@@ -1,0 +1,22 @@
+#!/bin/sh
+# systemd runs every executable in /usr/lib/systemd/system-shutdown/ at the very last moment
+# before the Pi halts or reboots ($1 = poweroff | halt | reboot | kexec). Filesystems are
+# read-only by now, so it's genuinely safe to unplug once this has run.
+#
+# Paint a final picture straight onto the LCD. The panel keeps showing it after the Pi stops,
+# because the Pi 3 keeps powering the GPIO header until it's unplugged.
+SCREENS=/usr/local/share/whatsup
+case "$1" in
+  poweroff|halt) img="$SCREENS/off.raw" ;;
+  reboot|kexec)  img="$SCREENS/restart.raw" ;;
+  *) exit 0 ;;
+esac
+[ -w /dev/fb1 ] && [ -r "$img" ] || exit 0
+
+# The text console is mapped onto the LCD (fbcon=map:10); detach it so the kernel's final
+# "reboot: Power down" line doesn't print over the picture.
+for v in /sys/class/vtconsole/vtcon*; do
+  grep -qi "frame buffer" "$v/name" 2>/dev/null && echo 0 > "$v/bind" 2>/dev/null
+done
+cat "$img" > /dev/fb1
+exit 0

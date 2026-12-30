@@ -1,0 +1,79 @@
+# WhatsUp configuration.
+# Copy this file to config.toml (which is gitignored, so your home location stays private),
+# put in your own location, then restart the server.
+
+[home]
+lat = 51.5080      # placeholder: central London. Put your own home here.
+lon = -0.1281
+name = "Home"
+
+[radar]
+# Live aircraft source. "adsbfi" = adsb.fi: free, no key, 1 request/second, personal use only.
+# ("adsblol" = adsb.lol: only 500 requests/day without a key, too few for a live map.)
+provider = "adsbfi"
+radius_km = 40        # show planes within this distance
+poll_seconds = 5      # adsb.lol poll interval (minimum 5, to be polite)
+show_ground = false   # show parked/taxiing planes?
+
+# "Plane overhead" alert: any airborne plane within this distance of home.
+[wow]
+max_distance_km = 2.0
+max_altitude_ft = 60000   # = any altitude (airliners cruise up to ~43,000 ft). Lower it to only alert for low planes.
+
+[display]
+units = "aviation"    # ft + knots
+zoom = 0              # 0 = fit the radius ring to the screen; or a fixed Leaflet zoom (e.g. 10)
+zoom_offset = 2       # zoom in this many steps past "fit the ring" (Home and view buttons)
+# Esri Dark Gray Canvas: free, no API key. (CARTO dark tiles now need a key.)
+tile_url = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+# Place-name labels drawn on top. Set to "" to turn off (halves tile downloads).
+tile_labels_url = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+# Light mode (☰ menu): Esri Light Gray Canvas, same style.
+tile_url_light = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+tile_labels_url_light = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+tile_max_zoom = 16
+view_idle_return_s = 300   # return to the Home view after 5 min without a touch (0 = never)
+tile_attribution = "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors"
+# Plain (light) OSM alternative:
+#   tile_url = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+#   tile_labels_url = ""
+#   tile_max_zoom = 19
+#   tile_attribution = "&copy; OpenStreetMap contributors"
+
+# Map views: buttons in the bottom-right corner. "Home" is always there.
+# Planes are fetched around whichever view is showing (home is always watched for
+# "Plane overhead" alerts). Add or remove [[views]] blocks freely.
+[[views]]
+id = "lhr"
+name = "Heathrow"
+label = "LHR"          # button text (max 4 characters)
+lat = 51.4700
+lon = -0.4543
+radius_km = 20
+
+[[views]]
+id = "lgw"
+name = "Gatwick"
+label = "LGW"
+lat = 51.1537
+lon = -0.1821
+radius_km = 20
+
+[[views]]
+id = "ltn"
+name = "Luton"
+label = "LTN"
+lat = 51.8747
+lon = -0.3683
+radius_km = 20
+
+# Weather (Open-Meteo: free, no key). Shown top-left and in the ☰ menu.
+[weather]
+name = "London"
+lat = 51.5080          # placeholder: where the forecast is for
+lon = -0.1281
+refresh_minutes = 15   # minimum 10
+
+[server]
+host = "0.0.0.0"
+port = 8000

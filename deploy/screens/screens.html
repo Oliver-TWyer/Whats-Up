@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Source for the final LCD screens. Rendered to 480x320 RGB565 by deploy/make_screens.py
+     (dev machine only). ?screen=off or ?screen=restart -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; width: 480px; height: 320px; background: #000; color: #e8edf2;
+               font-family: "DejaVu Sans", system-ui, sans-serif; overflow: hidden; }
+  .wrap { height: 100%; display: flex; flex-direction: column; align-items: center;
+          justify-content: center; text-align: center; padding: 0 24px; box-sizing: border-box; }
+  svg { width: 84px; height: 84px; margin-bottom: 14px; }
+  h1 { margin: 0; font-size: 38px; font-weight: 800; }
+  p { margin: 10px 0 0; font-size: 17px; color: #8a96a3; line-height: 1.35; }
+  .off h1 { color: #4cd964; }
+  .restart h1 { color: #ffcc33; }
+</style></head><body>
+<div class="wrap" id="w"></div>
+<script>
+  const s = new URLSearchParams(location.search).get("screen");
+  const w = document.getElementById("w");
+  if (s === "restart") {
+    w.className = "wrap restart";
+    w.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="#ffcc33" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<h1>Restarting…</h1><p>The plane map will be back in about 2 minutes.</p>';
+  } else {
+    w.className = "wrap off";
+    w.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="none" stroke="#4cd964" stroke-width="2"/><path d="M7 12.5l3.2 3.2L17.2 8.7" fill="none" stroke="#4cd964" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<h1>Safe to unplug</h1><p>WhatsUp is switched off.<br>Plug it back in to start it again.</p>';
+  }
+</script>
+</body></html>

@@ -1,0 +1,538 @@
+/* Dark, touch-first, works from 480x320 up. Avoid filters/shadows/animations: Pi 3 GPU is weak. */
+:root {
+  --bg: #0b0f14;
+  --fg: #e8edf2;
+  --muted: #8a96a3;
+  --accent: #ffcc33;
+  --accent-text: #ffcc33;      /* accent used as text (darker in light mode, for contrast) */
+  --panel: rgba(16, 22, 30, 0.88);
+  --panel-solid: rgba(14, 19, 26, 0.96);
+  --border: #2a3644;
+  --btn: #1c2531;
+  --btn-active: #2a3644;
+  --tile: #141c26;
+  --label-bg: rgba(0, 0, 0, 0.55);
+  --attr-bg: rgba(0, 0, 0, 0.5);
+  --attr-fg: #778;
+  --bad: #ff6b6b;
+  --touch: 48px;
+}
+/* Light mode (☰ menu). The "Plane overhead" alert and the shutdown screen stay dark. */
+body.light {
+  --bg: #eef1f4;
+  --fg: #17202a;
+  --muted: #5d6b79;
+  --accent-text: #9a6400;
+  --panel: rgba(255, 255, 255, 0.9);
+  --panel-solid: rgba(250, 251, 252, 0.97);
+  --border: #c9d2db;
+  --btn: #e4e9ee;
+  --btn-active: #cfd8e1;
+  --tile: #edf1f5;
+  --label-bg: rgba(255, 255, 255, 0.8);
+  --attr-bg: rgba(255, 255, 255, 0.7);
+  --attr-fg: #556;
+  --bad: #c62828;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+}
+
+/* ---- HUD ---- */
+.hud {
+  position: absolute;
+  z-index: 1000;
+  background: var(--panel);
+  border-radius: 10px;
+  color: var(--fg);
+}
+
+#status {
+  top: 8px;
+  left: 8px;
+  padding: 6px 10px;
+  font-size: 16px;
+  line-height: 1.2;
+}
+#count { font-weight: 700; color: var(--accent-text); }
+#clock-time { font-weight: 700; }
+#status { white-space: nowrap; }
+.muted { color: var(--muted); }
+#status.stale #age { color: var(--bad); }
+
+.btn {
+  border: 0;
+  width: var(--touch);
+  height: var(--touch);
+  font-size: 26px;
+  line-height: var(--touch);
+  padding: 0;
+  cursor: pointer;
+}
+.btn:active { background: var(--btn-active); }
+
+/* View buttons: small, bottom-right, above the map credit line */
+#views {
+  position: absolute;
+  z-index: 1000;
+  right: 8px;
+  bottom: 20px;
+  display: flex;
+  gap: 6px;
+}
+.view-btn {
+  min-width: 44px;
+  height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--fg);
+  font: 700 14px/40px system-ui, sans-serif;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+}
+.view-btn.home { font-size: 22px; }
+.view-btn.active { background: var(--accent); color: #0b0f14; }
+.view-btn:active { background: var(--btn-active); }
+
+/* Bigger Leaflet zoom buttons for fingers */
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+  width: var(--touch);
+  height: var(--touch);
+  line-height: var(--touch);
+  font-size: 24px;
+  background: var(--panel);
+  color: var(--fg);
+  border-bottom-color: var(--border);
+}
+.leaflet-bar a:hover { background: var(--btn); color: var(--fg); }
+.leaflet-bar { border: 0 !important; }
+
+.leaflet-control-attribution {
+  background: var(--attr-bg) !important;
+  color: var(--attr-fg) !important;
+  font-size: 9px;
+}
+.leaflet-control-attribution a { color: var(--muted) !important; }
+
+/* ---- Markers ---- */
+.home-icon {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg);
+  box-sizing: border-box;
+}
+
+.plane-icon { /* the Leaflet divIcon container = touch target */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.plane-icon .rot {
+  width: 30px;
+  height: 30px;
+  will-change: transform;
+}
+.plane-icon svg { width: 100%; height: 100%; display: block; }
+.plane-icon .label {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--fg);
+  background: var(--label-bg);
+  padding: 0 3px;
+  border-radius: 3px;
+  display: none;
+}
+.show-labels .plane-icon .label { display: block; }
+
+/* While a card or alert is open, hide the map buttons underneath it (tidier; they can't be
+   used then anyway). */
+body.overlay-open .leaflet-control-zoom,
+body.overlay-open #views,
+body.overlay-open #menu-btn { display: none; }
+
+/* Selected plane: a ring behind the icon */
+.plane-icon.selected::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--fg);
+}
+
+/* ---- Tap card ----
+   Fits 480x320 without scrolling: anchored to the bottom, at most the full height. */
+#card {
+  position: absolute;
+  z-index: 1100;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  max-width: 560px;
+  max-height: calc(100% - 16px);
+  margin: 0 auto;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 10px 12px 12px;
+  background: var(--panel-solid);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--fg);
+}
+#card[hidden] { display: none; }
+
+#card-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 24px;
+}
+
+.card-head {
+  padding-right: 48px;           /* room for the close button */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.card-head .muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Airline logo on a white badge: most logos are dark text that would vanish on the dark card */
+.logo {
+  flex: 0 0 auto;
+  height: 30px;
+  max-width: 96px;
+  padding: 2px 5px;
+  box-sizing: border-box;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 6px;
+}
+.logo[hidden] { display: none; }
+.callsign { font-size: 24px; font-weight: 800; letter-spacing: 0.5px; margin-right: 6px; }
+.card-head .muted { font-size: 15px; }
+
+.card-route { margin: 4px 0 8px; }
+.route { font-size: 28px; font-weight: 800; color: var(--accent-text); line-height: 1.1; }
+.route.unknown { font-size: 20px; color: var(--muted); font-weight: 600; }
+#c-cities { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.card-body { display: flex; gap: 12px; align-items: flex-start; }
+
+#c-photo-wrap { margin: 0; flex: 0 0 auto; width: 38%; max-width: 200px; }
+#c-photo-wrap[hidden] { display: none; }
+#c-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--tile);
+}
+#c-photo-wrap figcaption { font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+.facts {
+  flex: 1;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+}
+.facts .wide { grid-column: 1 / -1; }
+.facts dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.facts dd { margin: 0; font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Very short screens: drop the photo caption and tighten up */
+@media (max-height: 340px) {
+  #card { padding: 8px 10px 10px; }
+  .route { font-size: 24px; }
+  .facts dd { font-size: 16px; }
+  #c-photo-wrap figcaption { display: none; }
+}
+
+/* ---- WOW PLANE! ---- */
+.plane-icon.wow::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+}
+
+/* Full-screen flash: opacity-only animation (cheap on the Pi 3), runs 3 times then stops. */
+#flash {
+  position: absolute;
+  inset: 0;
+  z-index: 1200;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+#flash.go { animation: wow-flash 0.45s ease-in-out 3; }
+@keyframes wow-flash {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.9; }
+}
+
+#wow {
+  position: absolute;
+  z-index: 1150;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100% - 24px);
+  max-width: 620px;
+  max-height: calc(100% - 16px);
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 12px 16px 10px;
+  background: rgba(8, 11, 16, 0.97);
+  border: 3px solid var(--accent);
+  border-radius: 18px;
+  text-align: center;
+  cursor: pointer;
+}
+#wow[hidden] { display: none; }
+
+#wow-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 24px;
+}
+.wow-title { font-size: 30px; font-weight: 900; color: var(--accent); letter-spacing: 1px; }
+.wow-who { font-size: 18px; font-weight: 700; margin-top: 2px;
+           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wow-going { font-size: 13px; color: var(--muted); text-transform: uppercase;
+             letter-spacing: 2px; margin-top: 8px; }
+.wow-dest { font-size: 46px; font-weight: 900; line-height: 1.05; text-transform: uppercase;
+            overflow-wrap: anywhere; }
+.wow-dest.unknown { font-size: 28px; color: var(--muted); text-transform: none; }
+.wow-from { font-size: 15px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wow-facts { font-size: 17px; font-weight: 600; margin-top: 8px; white-space: pre-line; }
+.wow-hint { font-size: 11px; margin-top: 6px; }
+
+@media (max-height: 340px) {
+  #wow { padding: 8px 12px 6px; }
+  .wow-title { font-size: 24px; }
+  .wow-dest { font-size: 38px; }
+  .wow-going { margin-top: 4px; }
+  .wow-facts { margin-top: 4px; font-size: 15px; }
+}
+@media (min-height: 460px) {
+  .wow-title { font-size: 38px; }
+  .wow-dest { font-size: 60px; }
+}
+
+/* ---- Menu button + menu + confirm + goodbye ---- */
+#menu-btn {
+  left: 8px;
+  bottom: 20px;            /* above the credit line */
+  width: 40px;
+  height: 40px;
+  border: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  opacity: 0.7;
+  cursor: pointer;
+}
+#menu-btn[hidden], #confirm[hidden], #goodbye[hidden] { display: none; }
+
+#menu {
+  left: 8px;
+  bottom: 20px;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  background: var(--panel-solid);
+  border: 1px solid var(--border);
+}
+#menu[hidden], #menu .mbtn[hidden] { display: none; }
+.mbtn {
+  min-width: 190px;
+  height: 48px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 14px;
+  text-align: left;
+  font: 600 18px system-ui, sans-serif;
+  background: var(--btn);
+  color: var(--fg);
+  cursor: pointer;
+}
+.mbtn:active { background: var(--btn-active); }
+
+/* ---- Weather ---- */
+.wx-icon { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; margin-right: 3px; }
+.wx-icon svg { width: 100%; height: 100%; display: block; }
+.wx-icon.big { width: 52px; height: 52px; margin: 0; flex: none; }
+.wx-icon.mid { width: 40px; height: 40px; margin: 4px auto; display: block; }
+#wx { cursor: pointer; }
+#wx[hidden] { display: none; }
+#wx-temp { font-weight: 700; }
+
+.panel {
+  position: absolute;
+  z-index: 1100;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100% - 24px);
+  max-width: 620px;
+  max-height: calc(100% - 16px);
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 10px 14px 8px;
+  background: var(--panel-solid);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--fg);
+}
+.panel[hidden] { display: none; }
+#weather-close, #device-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 24px;
+}
+.wx-head { display: flex; align-items: center; gap: 12px; font-size: 18px; padding-right: 44px; }
+.wx-now-temp { font-size: 30px; font-weight: 800; }
+.wx-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.wx-day { background: var(--tile); border-radius: 10px; padding: 6px 4px; text-align: center; min-width: 0; }
+.wx-label { font-weight: 700; font-size: 16px; }
+.wx-temps { font-size: 18px; }
+.wx-rain { font-size: 13px; color: #5aa9ff; min-height: 1.2em; }
+.wx-text { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-foot { font-size: 11px; margin-top: 8px; text-align: center; }
+
+@media (max-height: 340px) {
+  .panel { padding: 6px 10px 6px; }
+  .wx-icon.big { width: 42px; height: 42px; }
+  .wx-now-temp { font-size: 26px; }
+  .wx-days { margin-top: 6px; }
+  .wx-icon.mid { width: 34px; height: 34px; margin: 2px auto; }
+  .wx-foot { margin-top: 4px; }
+}
+@media (min-height: 460px) {
+  .wx-icon.mid { width: 56px; height: 56px; }
+  .wx-temps { font-size: 22px; }
+}
+
+#confirm, #goodbye {
+  position: absolute;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.75);
+}
+.confirm-box {
+  background: var(--panel-solid);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+}
+.confirm-title { font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+.confirm-text { font-size: 13px; margin-bottom: 12px; }
+.si-ssh { font: 700 16px ui-monospace, "DejaVu Sans Mono", monospace; color: var(--accent-text); }
+.confirm-buttons { display: flex; gap: 10px; justify-content: center; }
+.cbtn {
+  min-width: 112px;
+  height: 52px;
+  border: 0;
+  border-radius: 10px;
+  font: 700 18px system-ui, sans-serif;
+  background: var(--btn-active);
+  color: var(--fg);
+}
+.cbtn.danger { background: #c0392b; color: #fff; }
+.cbtn.warn { background: #8a6d1a; color: #fff; }
+
+#goodbye { background: #000; flex-direction: column; padding: 20px; text-align: center; }
+.goodbye-title { font-size: 28px; font-weight: 800; margin-bottom: 10px; }
+.goodbye-text { font-size: 17px; color: var(--muted); max-width: 420px; }
+
+/* Kiosk (the Pi): no mouse pointer on a touchscreen */
+body.kiosk, body.kiosk * { cursor: none !important; }
+/* Chromium won't make a window narrower than 500 px, but the LCD is 480: app.js sizes the
+   body to the real screen and everything is positioned inside it. */
+body.kiosk.fit-screen { position: relative; }
+
+/* Narrow screens: the status line has no room for the date as well as a view name + weather */
+@media (max-width: 560px) {
+  body.away #clock-date { display: none; }
+}
+
+/* ---- Device info ---- */
+#device { overflow-y: auto; }      /* the only panel that may scroll (drag it with a finger) */
+.panel-title { font-size: 20px; font-weight: 800; padding-right: 44px; }
+#dev-ssh { margin: 2px 0 6px; }
+.dev-rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 14px;
+}
+.dev-rows dt { color: var(--muted); }
+.dev-rows dd { margin: 0; overflow-wrap: anywhere; }
+.dev-rows dd.bad { color: var(--bad); font-weight: 700; }
+.dev-sub { font-size: 12px; margin-top: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.dev-msgs { list-style: none; margin: 2px 0 0; padding: 0; font: 12px/1.35 ui-monospace, "DejaVu Sans Mono", monospace; }
+.dev-msgs li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-msgs li.warning { color: var(--accent-text); }
+.dev-msgs li.error, .dev-msgs li.critical { color: var(--bad); }
+
+/* ---- Search this area ---- */
+#search-area {
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font: 700 15px system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#search-area:active { background: var(--btn-active); }
+#search-area[hidden], body.overlay-open #search-area { display: none; }

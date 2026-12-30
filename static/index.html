@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>WhatsUp</title>
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="status" class="hud">
+    <span id="clock"><span id="clock-time"></span> <span id="clock-date" class="muted"></span></span>
+    <span class="sep muted">·</span>
+    <span id="count">–</span> <span class="muted">planes</span>
+    <span id="wx" hidden><span class="sep muted">·</span> <span id="wx-icon" class="wx-icon"></span><span id="wx-temp"></span></span>
+    <span id="viewname" class="muted"></span>
+    <span id="age" class="muted"></span>
+  </div>
+
+  <!-- View buttons (Home, LHR, ...): built by app.js from /api/config. Tap the active one to re-centre. -->
+  <nav id="views" aria-label="Map views"></nav>
+
+  <!-- Shown when the map has been dragged away from the area being watched -->
+  <button id="search-area" class="hud" hidden>Search this area</button>
+
+  <!-- Menu (bottom-left): Weather, and on the Pi also Turn off / restart -->
+  <button id="menu-btn" class="hud" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <nav id="menu" class="hud" hidden>
+    <button id="menu-weather" class="mbtn">Weather</button>
+    <button id="menu-device" class="mbtn">Device info</button>
+    <button id="menu-theme" class="mbtn">Light mode</button>
+    <button id="menu-power" class="mbtn" hidden>Turn off / restart…</button>
+  </nav>
+
+  <!-- Weather forecast: filled by app.js from /api/weather -->
+  <section id="weather" class="panel" hidden>
+    <button id="weather-close" class="btn" aria-label="Close">✕</button>
+    <div class="wx-head">
+      <span id="wx-now-icon" class="wx-icon big"></span>
+      <div>
+        <div><span id="wx-now-temp" class="wx-now-temp"></span> <span id="wx-now-text"></span></div>
+        <div id="wx-now-sub" class="muted"></div>
+      </div>
+    </div>
+    <div id="wx-days" class="wx-days"></div>
+    <div id="wx-foot" class="wx-foot muted"></div>
+  </section>
+
+  <!-- Device info: filled by app.js from /api/system/info (textContent only) -->
+  <section id="device" class="panel" hidden>
+    <button id="device-close" class="btn" aria-label="Close">✕</button>
+    <div class="panel-title">Device info</div>
+    <div id="dev-ssh" class="si-ssh"></div>
+    <dl id="dev-rows" class="dev-rows"></dl>
+    <div class="dev-sub muted">Recent messages</div>
+    <ul id="dev-msgs" class="dev-msgs"></ul>
+  </section>
+
+  <section id="confirm" hidden>
+    <div class="confirm-box">
+      <div class="confirm-title">Turn off or restart?</div>
+      <div class="confirm-text muted">The IP address and other details are in ☰ → Device info.</div>
+      <div class="confirm-buttons">
+        <button id="confirm-no" class="cbtn">Cancel</button>
+        <button id="confirm-restart" class="cbtn warn">Restart</button>
+        <button id="confirm-yes" class="cbtn danger">Turn off</button>
+      </div>
+    </div>
+  </section>
+  <section id="goodbye" hidden>
+    <div id="goodbye-title" class="goodbye-title"></div>
+    <div id="goodbye-text" class="goodbye-text"></div>
+  </section>
+
+  <!-- Tap card: filled by app.js with textContent (never innerHTML) -->
+  <section id="card" hidden aria-live="polite">
+    <button id="card-close" class="btn" aria-label="Close">✕</button>
+    <header class="card-head">
+      <img id="c-logo" class="logo" alt="" hidden>
+      <span id="c-callsign" class="callsign"></span>
+      <span id="c-airline" class="muted"></span>
+    </header>
+    <div class="card-route">
+      <div id="c-route" class="route"></div>
+      <div id="c-cities" class="muted"></div>
+    </div>
+    <div class="card-body">
+      <figure id="c-photo-wrap" hidden>
+        <img id="c-photo" alt="">
+        <figcaption>Photo: airport-data.com</figcaption>
+      </figure>
+      <dl class="facts">
+        <div class="wide"><dt>Aircraft</dt><dd id="c-type"></dd></div>
+        <div><dt>Altitude</dt><dd id="c-alt"></dd></div>
+        <div><dt>Speed</dt><dd id="c-speed"></dd></div>
+        <div><dt>Distance</dt><dd id="c-dist"></dd></div>
+        <div><dt>Reg</dt><dd id="c-reg"></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- WOW PLANE! -->
+  <div id="flash" aria-hidden="true"></div>
+  <section id="wow" hidden aria-live="assertive">
+    <button id="wow-close" class="btn" aria-label="Close">✕</button>
+    <div class="wow-title">✈ PLANE OVERHEAD ✈</div>
+    <div id="w-who" class="wow-who"></div>
+    <div id="w-going" class="wow-going">Going to</div>
+    <div id="w-dest" class="wow-dest"></div>
+    <div id="w-from" class="wow-from muted"></div>
+    <div id="w-facts" class="wow-facts"></div>
+    <div class="wow-hint muted">tap for details</div>
+  </section>
+
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

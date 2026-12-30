@@ -1,0 +1,17 @@
+{
+    "response": {
+        "aircraft": {
+            "type": "A319 131",
+            "icao_type": "A319",
+            "manufacturer": "Airbus",
+            "mode_s": "400879",
+            "registration": "G-EUPJ",
+            "registered_owner_country_iso_name": "GB",
+            "registered_owner_country_name": "United Kingdom",
+            "registered_owner_operator_flag_code": "BAW",
+            "registered_owner": "British Airways",
+            "url_photo": "https://image.airport-data.com/aircraft/001711890.jpg",
+            "url_photo_thumbnail": "https://airport-data.com/images/aircraft/thumbnails/001/711/001711890.jpg"
+        }
+    }
+}

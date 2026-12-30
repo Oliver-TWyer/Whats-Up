@@ -1,0 +1,17 @@
+# WhatsUp server. Installed by deploy/install.sh (@USER@ / @DIR@ are filled in there).
+[Unit]
+Description=WhatsUp planes display server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@DIR@
+# Enables the on-screen power button (only on the Pi; see deploy/sudoers-whatsup).
+Environment=WHATSUP_ALLOW_SHUTDOWN=1
+ExecStart=@DIR@/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
